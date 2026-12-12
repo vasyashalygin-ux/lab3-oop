@@ -3,6 +3,7 @@
 #endif
 #include "core.hpp"
 #include <cassert>
+#include <cmath>
 #include <filesystem>
 #include <iostream>
 using namespace std;
@@ -14,25 +15,33 @@ public:
     void save(const DatabaseState& value) override { state = value; }
 };
 
-static void testExactChecking() {
-    auto storage = make_shared<MemoryStorage>();
-    Service service(storage);
-    Student student = service.createStudent("Ivan");
-    Task task = service.createTask("Greeting", "Hello", CheckType::Exact);
-    service.createSubmission(student.id, task.id, "Hello");
-    service.createSubmission(student.id, task.id, "hello");
-    auto first = service.getSubmission(1).as_object();
-    auto second = service.getSubmission(2).as_object();
-    assert(first.at("correct").as_bool());
-    assert(!second.at("correct").as_bool());
+static void testExactStrategy() {
+    ExactStrategy strategy;
+    assert(strategy.check("Hello", "Hello"));
+    assert(!strategy.check("Hello", "hello"));
+    assert(!strategy.check("42", "42 "));
+}
+
+static void testNumericStrategy() {
+    NumericStrategy strategy;
+    assert(strategy.check("10", "10.01"));
+    assert(!strategy.check("10", "10.02"));
+    assert(!strategy.check("10", "wrong"));
+    assert(!strategy.check("nan", "nan"));
+}
+
+static void testTextStrategy() {
+    TextStrategy strategy;
+    assert(strategy.check("  HeLLo World  ", "hello world"));
+    assert(!strategy.check("Hello", "Hello!"));
 }
 
 static void testSubmissionAndStatistics() {
     auto storage = make_shared<MemoryStorage>();
     Service service(storage);
-    Student student = service.createStudent("Anna");
-    Task task = service.createTask("Arithmetic", "5", CheckType::Exact);
-    service.createSubmission(student.id, task.id, "5");
+    Student student = service.createStudent("Ivan");
+    Task task = service.createTask("Arithmetic", "5", CheckType::Numeric);
+    service.createSubmission(student.id, task.id, "5.005");
     service.createSubmission(student.id, task.id, "7");
     boost::json::object stats = service.getTaskStats(task.id).as_object();
     assert(stats.at("total_submissions").as_int64() == 2);
@@ -40,22 +49,26 @@ static void testSubmissionAndStatistics() {
     assert(service.getTaskSubmissions(task.id).size() == 2);
 }
 
-static void testReferenceImmutability() {
+static void testReferenceAndTypeImmutability() {
     auto storage = make_shared<MemoryStorage>();
     Service service(storage);
-    Student student = service.createStudent("Petr");
-    Task task = service.createTask("Capital", "Paris", CheckType::Exact);
-    service.createSubmission(student.id, task.id, "Paris");
-    bool blocked = false;
-    try { service.updateTask(task.id, "Capital", "London", CheckType::Exact); }
-    catch (const ApiError& error) { blocked = error.status == 409; }
-    assert(blocked);
+    Student student = service.createStudent("Anna");
+    Task task = service.createTask("Capital", "Paris", CheckType::Text);
+    service.createSubmission(student.id, task.id, " paris ");
+    bool referenceBlocked = false;
+    try { service.updateTask(task.id, "Capital", "London", CheckType::Text); }
+    catch (const ApiError& error) { referenceBlocked = error.status == 409; }
+    assert(referenceBlocked);
+    bool typeBlocked = false;
+    try { service.updateTask(task.id, "Capital", "Paris", CheckType::Exact); }
+    catch (const ApiError& error) { typeBlocked = error.status == 409; }
+    assert(typeBlocked);
 }
 
 static void testDeleteReferencedObjects() {
     auto storage = make_shared<MemoryStorage>();
     Service service(storage);
-    Student student = service.createStudent("Maria");
+    Student student = service.createStudent("Petr");
     Task task = service.createTask("Question", "A", CheckType::Exact);
     service.createSubmission(student.id, task.id, "A");
     bool studentBlocked = false;
@@ -67,6 +80,16 @@ static void testDeleteReferencedObjects() {
     catch (const ApiError& error) { taskBlocked = error.status == 409; }
     assert(taskBlocked);
 }
+
+static void testNumericReferenceValidation() {
+    auto storage = make_shared<MemoryStorage>();
+    Service service(storage);
+    bool rejected = false;
+    try { service.createTask("Bad numeric", "not-a-number", CheckType::Numeric); }
+    catch (const ApiError& error) { rejected = error.status == 400; }
+    assert(rejected);
+}
+
 
 static void testJsonPersistence() {
     string path = "test_database_persistence.json";
@@ -90,11 +113,14 @@ static void testJsonPersistence() {
 }
 
 int main() {
-    testExactChecking();
+    testExactStrategy();
+    testNumericStrategy();
+    testTextStrategy();
     testSubmissionAndStatistics();
-    testReferenceImmutability();
+    testReferenceAndTypeImmutability();
     testDeleteReferencedObjects();
+    testNumericReferenceValidation();
     testJsonPersistence();
-    cout << "All 5 iteration 1 tests passed" << endl;
+    cout << "All 8 tests passed" << endl;
     return 0;
 }

@@ -12,7 +12,7 @@ public:
     ApiError(int code, const string& message);
 };
 
-enum class CheckType { Exact };
+enum class CheckType { Exact, Numeric, Text };
 string toString(CheckType type);
 CheckType checkTypeFromString(const string& value);
 
@@ -63,6 +63,32 @@ public:
     explicit JsonStorage(const string& filePath);
     DatabaseState load() override;
     void save(const DatabaseState& state) override;
+};
+
+class CheckStrategy {
+public:
+    virtual ~CheckStrategy() = default;
+    virtual bool check(const string& reference, const string& answer) const = 0;
+};
+
+class ExactStrategy : public CheckStrategy {
+public:
+    bool check(const string& reference, const string& answer) const override;
+};
+
+class NumericStrategy : public CheckStrategy {
+public:
+    bool check(const string& reference, const string& answer) const override;
+};
+
+class TextStrategy : public CheckStrategy {
+public:
+    bool check(const string& reference, const string& answer) const override;
+};
+
+class StrategyFactory {
+public:
+    static unique_ptr<CheckStrategy> create(CheckType type);
 };
 
 class Service {

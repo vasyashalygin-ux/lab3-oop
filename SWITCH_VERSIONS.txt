@@ -1,0 +1,24 @@
+ПЕРЕКЛЮЧЕНИЕ ВЕРСИЙ ПРОЕКТА
+
+Откройте терминал в папке проекта.
+
+Первая версия — только точное сравнение:
+    git switch iteration-1
+
+Вторая версия — Strategy + exact/numeric/text:
+    git switch iteration-2
+
+Итоговая версия:
+    git switch main
+
+Посмотреть ветки:
+    git branch
+
+Посмотреть историю:
+    git log --oneline --graph --decorate --all
+
+Сравнить версии:
+    git diff iteration-1..iteration-2
+
+Переключение заменяет файлы в текущей папке. Не удаляйте .git.
+Перед переключением сохраните незакоммиченные изменения (git status).

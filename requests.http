@@ -4,52 +4,76 @@
 POST {{base}}/students
 Content-Type: application/json
 
-{
-  "name": "Ivan Petrov"
-}
+{"name":"Ivan Petrov"}
 
-### Получить студентов
+### Список студентов
 GET {{base}}/students
 
-### Создать задание с точным сравнением
+### Создать задание: точное сравнение
 POST {{base}}/tasks
 Content-Type: application/json
 
-{
-  "title": "Greeting",
-  "reference_answer": "Hello",
-  "check_type": "exact"
-}
+{"title":"Greeting","reference_answer":"Hello","check_type":"exact"}
 
-### Отправить правильный ответ
+### Точный ответ — правильно
 POST {{base}}/submissions
 Content-Type: application/json
 
-{
-  "student_id": 1,
-  "task_id": 1,
-  "answer": "Hello"
-}
+{"student_id":1,"task_id":1,"answer":"Hello"}
 
-### Отправить неправильный ответ
+### Точный ответ — неправильно
 POST {{base}}/submissions
 Content-Type: application/json
 
-{
-  "student_id": 1,
-  "task_id": 1,
-  "answer": "hello"
-}
+{"student_id":1,"task_id":1,"answer":"hello"}
 
-### Получить статистику задания
-GET {{base}}/tasks/1/stats
-
-### Изменить эталон после отправки (ожидается 409)
-PUT {{base}}/tasks/1
+### Создать числовое задание
+POST {{base}}/tasks
 Content-Type: application/json
 
-{
-  "title": "Greeting",
-  "reference_answer": "Hi",
-  "check_type": "exact"
-}
+{"title":"Number","reference_answer":"10","check_type":"numeric"}
+
+### Число в допустимой погрешности
+POST {{base}}/submissions
+Content-Type: application/json
+
+{"student_id":1,"task_id":2,"answer":"10.01"}
+
+### Число вне допустимой погрешности
+POST {{base}}/submissions
+Content-Type: application/json
+
+{"student_id":1,"task_id":2,"answer":"10.02"}
+
+### Создать текстовое задание
+POST {{base}}/tasks
+Content-Type: application/json
+
+{"title":"Capital","reference_answer":"Moscow","check_type":"text"}
+
+### Текст без учёта регистра и крайних пробелов
+POST {{base}}/submissions
+Content-Type: application/json
+
+{"student_id":1,"task_id":3,"answer":" mOSCOW "}
+
+### Статистика задания
+GET {{base}}/tasks/2/stats
+
+### Отправки студента
+GET {{base}}/students/1/submissions
+
+### Отправки задания
+GET {{base}}/tasks/2/submissions
+
+### Нельзя изменить эталон после первой отправки: ожидается 409
+PUT {{base}}/tasks/2
+Content-Type: application/json
+
+{"title":"Number","reference_answer":"11","check_type":"numeric"}
+
+### Нельзя удалить студента с отправками: ожидается 409
+DELETE {{base}}/students/1
+
+### Все отправки
+GET {{base}}/submissions
