@@ -1,3 +1,49 @@
-# Lab 3 — Variant 4
+# Лабораторная работа №3 — вариант 4 (итерация 1)
 
-Initial repository commit. The actual two implementation iterations follow in the Git history.
+Базовая версия сервиса автоматической проверки учебных работ. Реализована проверка точного совпадения строк. В этой итерации ещё нет числовой и текстовой стратегий.
+
+## Технологии
+
+- C++20
+- Boost.Beast и Boost.Asio — HTTP-сервер
+- Boost.JSON — JSON
+- CMake + Ninja — сборка
+- JSON-файл — постоянное хранение
+
+## Сборка в MSYS2 UCRT64
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/lab3_server.exe 8080 data/database.json
+```
+
+## API
+
+- `GET/POST /students`
+- `GET/PUT/DELETE /students/{id}`
+- `GET/POST /tasks`
+- `GET/PUT/DELETE /tasks/{id}`
+- `POST /submissions`
+- `GET /submissions`
+- `GET /submissions/{id}`
+- `GET /students/{id}/submissions`
+- `GET /tasks/{id}/submissions`
+- `GET /tasks/{id}/stats`
+
+На первой итерации задания создаются с `check_type: \"exact\"`. Ответ проверяется прямым сравнением строк `referenceAnswer == answer`.
+
+## Базовые правила
+
+1. Студенты и задания создаются, читаются, изменяются и удаляются при соблюдении связей.
+2. Нельзя удалить студента или задание, на которые ссылаются отправки.
+3. Эталонный ответ нельзя изменить после первой отправки.
+4. Повторные отправки разрешены; для каждой создаётся отдельная запись отправки и результат.
+5. Данные сохраняются в `data/database.json` и восстанавливаются при перезапуске.
+
+## Тесты
+
+В этой итерации есть пять тестов: точное сравнение; отправки и статистика; неизменность эталона; запрет удаления связанных сущностей; сохранение JSON между загрузками.
+
+Файл `requests.http` содержит запросы для демонстрации базового функционала.

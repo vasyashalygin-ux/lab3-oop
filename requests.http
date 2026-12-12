@@ -1,0 +1,55 @@
+@base = http://127.0.0.1:8080
+
+### Создать студента
+POST {{base}}/students
+Content-Type: application/json
+
+{
+  "name": "Ivan Petrov"
+}
+
+### Получить студентов
+GET {{base}}/students
+
+### Создать задание с точным сравнением
+POST {{base}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Greeting",
+  "reference_answer": "Hello",
+  "check_type": "exact"
+}
+
+### Отправить правильный ответ
+POST {{base}}/submissions
+Content-Type: application/json
+
+{
+  "student_id": 1,
+  "task_id": 1,
+  "answer": "Hello"
+}
+
+### Отправить неправильный ответ
+POST {{base}}/submissions
+Content-Type: application/json
+
+{
+  "student_id": 1,
+  "task_id": 1,
+  "answer": "hello"
+}
+
+### Получить статистику задания
+GET {{base}}/tasks/1/stats
+
+### Изменить эталон после отправки (ожидается 409)
+PUT {{base}}/tasks/1
+Content-Type: application/json
+
+{
+  "title": "Greeting",
+  "reference_answer": "Hi",
+  "check_type": "exact"
+}
